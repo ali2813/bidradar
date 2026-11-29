@@ -13,6 +13,9 @@
     "db:generate": "pnpm --filter @bidradar/core db:generate",
     "db:migrate": "pnpm --filter @bidradar/core db:migrate",
     "typecheck": "pnpm -r typecheck && tsc -p tests/tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "build:demo": "pnpm --filter @bidradar/web build:demo",
+    "sam:contract": "node packages/core/scripts/check-sam-contract.ts",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:api": "playwright test --project=api",
@@ -22,10 +25,16 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "1.65.1",
     "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   }
 }

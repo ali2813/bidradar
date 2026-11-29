@@ -1,0 +1,29 @@
+name: SAM.gov contract check
+
+# Our mock SAM.gov can drift from the real API. Once a week, call the real one and validate
+# the response with the same schema the ingest uses. Needs the SAM_API_KEY repo secret;
+# skips cleanly without it.
+on:
+  schedule:
+    - cron: '17 13 * * 1' # Mondays 13:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Validate a live SAM.gov response
+        run: pnpm sam:contract
+        env:
+          SAM_API_KEY: ${{ secrets.SAM_API_KEY }}

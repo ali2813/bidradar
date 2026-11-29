@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Stand-in for the SAM.gov Opportunities API: realistic synthetic data, quotas, and fault injection for tests.",
   "exports": {
-    ".": "./src/server.ts"
+    ".": "./src/server.ts",
+    "./fixtures": "./src/fixtures.ts"
   },
   "scripts": {
     "dev": "node --watch src/index.ts",

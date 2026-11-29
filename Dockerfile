@@ -39,6 +39,9 @@ CMD ["node", "apps/api/src/index.ts"]
 FROM base AS web-build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @bidradar/web...
 COPY tsconfig.base.json ./
+# The web app's demo mode reuses core's scoring and mock-sam's fixtures, so they're part of its build.
+COPY packages/core ./packages/core
+COPY apps/mock-sam ./apps/mock-sam
 COPY apps/web ./apps/web
 RUN pnpm --filter @bidradar/web build
 

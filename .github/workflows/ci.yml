@@ -1,0 +1,196 @@
+name: CI
+
+# checks ──► images ──► e2e (api | ui | resilience, each on its own stack) ──► report ──► pages
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_COLOR: '1'
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Formatting
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Type check
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test:unit
+      - name: Build web app (and the static demo)
+        run: |
+          pnpm --filter @bidradar/web build
+          pnpm build:demo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-site
+          path: apps/web/dist-demo
+          retention-days: 7
+
+  images:
+    name: Build Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build backend + web images
+        run: docker compose build
+      - name: Save images for the test jobs
+        # Build once, test many: every e2e job loads these exact images instead of rebuilding.
+        run: docker save bidradar/backend:dev bidradar/web:dev | gzip > images.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: images
+          path: images.tar.gz
+          retention-days: 1
+
+  e2e:
+    name: E2E (${{ matrix.project }})
+    needs: [checks, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [api, ui, resilience]
+    env:
+      CI: 'true'
+      PW_ISOLATED_STACK: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: images
+      - name: Load images
+        run: gunzip -c images.tar.gz | docker load
+
+      - name: Start the stack
+        run: |
+          docker compose up -d --no-build || {
+            docker compose ps -a
+            docker compose logs --no-color --tail=80
+            exit 1
+          }
+      - name: Wait until the app answers through nginx
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/api/health >/dev/null \
+              && curl -sf http://localhost:4010/health >/dev/null \
+              && curl -sf http://localhost:8025/api/v1/info >/dev/null; then
+              echo "stack is up after $((i * 2))s"; exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps
+          exit 1
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run Playwright (${{ matrix.project }})
+        # With --project, the blob reporter writes blob-report/report-<project>.zip,
+        # so the three jobs' blobs never collide when merged.
+        run: pnpm exec playwright test --project=${{ matrix.project }}
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.project }}
+          path: blob-report
+          retention-days: 7
+      - name: Collect container logs
+        if: ${{ failure() }}
+        run: docker compose logs --no-color > compose-${{ matrix.project }}.log
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: compose-logs-${{ matrix.project }}
+          path: compose-${{ matrix.project }}.log
+      - name: Stop the stack
+        if: ${{ always() }}
+        run: docker compose down -v
+
+  report:
+    name: Merge test reports
+    needs: e2e
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+      - name: Merge into one HTML report
+        run: pnpm exec playwright merge-reports --reporter html,junit ./all-blob-reports
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: playwright-report/junit.xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 14
+
+  pages:
+    name: Publish demo + report to GitHub Pages
+    # Only from main. Needs Settings → Pages → Source: GitHub Actions (one-time).
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled() && needs.checks.result == 'success' }}
+    needs: [checks, report]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo-site
+          path: site
+      - uses: actions/download-artifact@v8
+        with:
+          name: playwright-report
+          path: site/report
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

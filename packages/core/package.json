@@ -6,7 +6,9 @@
   "description": "Shared domain logic: database schema, SAM.gov client, fit scoring, ingest and alerts.",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/db/schema.ts"
+    "./schema": "./src/db/schema.ts",
+    "./domain": "./src/domain/index.ts",
+    "./format": "./src/format.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",

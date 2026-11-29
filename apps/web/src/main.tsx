@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, HashRouter, Link, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, RequireAuth } from './auth.tsx';
 import { Layout } from './components/Layout.tsx';
 import { AdminIngestPage } from './pages/AdminIngestPage.tsx';
@@ -11,6 +11,17 @@ import { ProfilePage } from './pages/ProfilePage.tsx';
 import { RegisterPage } from './pages/RegisterPage.tsx';
 import { SavedPage } from './pages/SavedPage.tsx';
 import './styles.css';
+
+const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
+
+// The demo is static hosting (GitHub Pages, an artifact page): no server to rewrite deep
+// links, so it routes on the URL hash instead of the path.
+const Router = IS_DEMO ? HashRouter : BrowserRouter;
+
+if (IS_DEMO) {
+  const { installFakeApi } = await import('./demo/fake-api.ts');
+  installFakeApi();
+}
 
 function NotFound() {
   return (
@@ -23,7 +34,7 @@ function NotFound() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <Router>
       <AuthProvider>
         <Routes>
           <Route element={<Layout />}>
@@ -74,6 +85,6 @@ createRoot(document.getElementById('root')!).render(
           </Route>
         </Routes>
       </AuthProvider>
-    </BrowserRouter>
+    </Router>
   </StrictMode>,
 );

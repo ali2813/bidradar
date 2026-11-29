@@ -42,6 +42,13 @@ export function Layout() {
           )}
         </div>
       </header>
+      {import.meta.env.VITE_DEMO === 'true' && (
+        <div className="demo-banner" role="note">
+          <strong>Demo mode.</strong> Everything runs in your browser with synthetic bids; a reload
+          resets it. Try the admin view: sign out, then sign in as <code>admin@bidradar.dev</code> /{' '}
+          <code>demo1234</code>.
+        </div>
+      )}
       <main className="container">
         <Outlet />
       </main>

@@ -62,3 +62,7 @@ pnpm exec playwright show-trace test-results/<test>/trace.zip
 ```
 
 Environment variables: `WEB_URL`, `API_URL`, `MOCK_SAM_URL`, `MAILPIT_URL`, `PW_CHROMIUM_EXECUTABLE` (use an installed Chrome), `PW_VIDEO=off`, `PW_START_SERVERS=true` (let Playwright start mock-sam, api and web).
+
+## In CI
+
+`.github/workflows/ci.yml` runs `api`, `ui` and `resilience` as three parallel jobs, each against its own Docker Compose stack (`PW_ISOLATED_STACK=true` drops the resilience ordering, since nothing is shared). Each job writes a blob report; the `report` job merges them into one HTML report plus JUnit XML, and `main` publishes it at `/report/` on GitHub Pages. CI runs with `retries: 2` and 2 workers; a test that only passes on retry shows up as **flaky** in the report.
