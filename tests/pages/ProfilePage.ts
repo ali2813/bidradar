@@ -33,7 +33,7 @@ export class ProfilePage {
   }
 
   trade(code: string) {
-    return this.trades.getByRole('checkbox', { name: new RegExp(`^${code} ·`) });
+    return this.trades.getByRole('checkbox', { name: new RegExp(`^${code} `) });
   }
 
   certification(label: string | RegExp) {

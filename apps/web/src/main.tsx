@@ -10,6 +10,8 @@ import { OpportunityDetailPage } from './pages/OpportunityDetailPage.tsx';
 import { ProfilePage } from './pages/ProfilePage.tsx';
 import { RegisterPage } from './pages/RegisterPage.tsx';
 import { SavedPage } from './pages/SavedPage.tsx';
+import '@fontsource-variable/public-sans';
+import '@fontsource-variable/big-shoulders-display';
 import './styles.css';
 
 const IS_DEMO = import.meta.env.VITE_DEMO === 'true';

@@ -14,23 +14,25 @@ export function SavedPage() {
     <section>
       <div className="page-head">
         <h1>Saved bids</h1>
+        <p>The bids you’re tracking. Remove one by clicking Saved.</p>
       </div>
       {!items && <p className="muted">Loading…</p>}
       {items && items.length === 0 && (
         <div className="panel empty">
           <h2>Nothing saved yet</h2>
           <p className="muted">
-            Save bids from the <Link to="/opportunities">opportunities list</Link> to track them
-            here.
+            Save a bid from <Link to="/opportunities">Opportunities</Link> and it will show up here
+            with its deadline.
           </p>
         </div>
       )}
       {items && items.length > 0 && (
-        <div className="list">
-          {items.map((o) => (
+        <div className="sheet ledger">
+          {items.map((o, i) => (
             <OpportunityCard
               key={o.id}
               opp={o}
+              index={i}
               onSavedChange={(saved) => {
                 if (!saved) setItems((prev) => prev?.filter((p) => p.id !== o.id) ?? null);
               }}

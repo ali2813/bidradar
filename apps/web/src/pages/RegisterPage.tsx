@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router';
 import { ApiError } from '../api.ts';
 import { useAuth } from '../auth.tsx';
+import { ScoringKey } from '../components/ScoringKey.tsx';
 
 export function RegisterPage() {
   const { user, register } = useAuth();
@@ -36,35 +37,39 @@ export function RegisterPage() {
   }
 
   return (
-    <section className="panel narrow">
-      <h1>Create your account</h1>
-      <form onSubmit={onSubmit} noValidate>
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          required
-        />
-        <p className="hint">At least 8 characters.</p>
-        <label htmlFor="confirm">Confirm password</label>
-        <input id="confirm" name="confirm" type="password" autoComplete="new-password" required />
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Creating account…' : 'Create account'}
-        </button>
-      </form>
-      <p>
-        Already have an account? <Link to="/login">Sign in</Link>
-      </p>
-    </section>
+    <div className="auth">
+      <section className="panel narrow">
+        <h1>Create your account</h1>
+        <p className="muted">Next, you’ll tell us what you build and where.</p>
+        <form onSubmit={onSubmit} noValidate>
+          <label htmlFor="email">Email</label>
+          <input id="email" name="email" type="email" autoComplete="email" required />
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+          <p className="hint">At least 8 characters.</p>
+          <label htmlFor="confirm">Confirm password</label>
+          <input id="confirm" name="confirm" type="password" autoComplete="new-password" required />
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Creating account…' : 'Create account'}
+          </button>
+        </form>
+        <p>
+          Already have an account? <Link to="/login">Sign in</Link>
+        </p>
+      </section>
+      <ScoringKey />
+    </div>
   );
 }

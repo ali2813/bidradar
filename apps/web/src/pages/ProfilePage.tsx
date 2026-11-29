@@ -43,24 +43,33 @@ export function ProfilePage() {
     <section>
       <div className="page-head">
         <h1>Company profile</h1>
+        <p>Every bid is scored against what you build, where, and which set-asides you hold.</p>
         {params.get('welcome') && (
           <p className="callout">
-            Welcome! Tell us what you build and where — we’ll score every bid against it.
+            Welcome! Tell us what you build and where, and we’ll score every bid against it.
           </p>
         )}
       </div>
 
-      <form className="panel profile-form" onSubmit={onSubmit}>
-        <label htmlFor="companyName">Company name</label>
-        <input
-          id="companyName"
-          value={profile.companyName}
-          onChange={(e) => setProfile({ ...profile, companyName: e.target.value })}
-        />
+      <form className="sheet profile-sheet" onSubmit={onSubmit}>
+        <div className="profile-section">
+          <h2 className="section-title">Company</h2>
+          <div className="section-body">
+            <label htmlFor="companyName">Company name</label>
+            <input
+              id="companyName"
+              value={profile.companyName}
+              onChange={(e) => setProfile({ ...profile, companyName: e.target.value })}
+            />
+          </div>
+        </div>
 
-        <fieldset>
+        <fieldset className="profile-section" aria-describedby="trades-help">
           <legend>Trades (NAICS)</legend>
-          <div className="check-grid">
+          <p className="section-help" id="trades-help">
+            Exact code matches score highest. Codes in the same industry group still count.
+          </p>
+          <div className="section-body check-grid">
             {meta.naics.map((n) => (
               <label key={n.code} className="check">
                 <input
@@ -70,33 +79,48 @@ export function ProfilePage() {
                     setProfile({ ...profile, naicsCodes: toggle(profile.naicsCodes, n.code) })
                   }
                 />
-                {n.code} · {n.label}
+                <span className="check-text">
+                  <span className="code">{n.code}</span> {n.label}
+                </span>
               </label>
             ))}
           </div>
         </fieldset>
 
-        <label htmlFor="states">States you work in</label>
-        <select
-          id="states"
-          multiple
-          size={8}
-          value={profile.states}
-          onChange={(e) =>
-            setProfile({ ...profile, states: Array.from(e.target.selectedOptions, (o) => o.value) })
-          }
-        >
-          {meta.states.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <p className="hint">Hold Ctrl (Cmd on Mac) to pick more than one.</p>
+        <div className="profile-section">
+          <h2 className="section-title">Where you work</h2>
+          <p className="section-help">Bids performed in these states score higher.</p>
+          <div className="section-body">
+            <label htmlFor="states">States you work in</label>
+            <select
+              id="states"
+              multiple
+              size={8}
+              value={profile.states}
+              onChange={(e) =>
+                setProfile({
+                  ...profile,
+                  states: Array.from(e.target.selectedOptions, (o) => o.value),
+                })
+              }
+            >
+              {meta.states.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <p className="hint hint-after">Hold Ctrl (Cmd on Mac) to pick more than one.</p>
+          </div>
+        </div>
 
-        <fieldset>
+        <fieldset className="profile-section" aria-describedby="certs-help">
           <legend>Certifications</legend>
-          <div className="check-grid">
+          <p className="section-help" id="certs-help">
+            A set-aside bid needs the matching certification. Without it, the bid shows as not
+            eligible.
+          </p>
+          <div className="section-body check-grid">
             {meta.certifications.map((c) => (
               <label key={c.code} className="check">
                 <input
@@ -109,44 +133,53 @@ export function ProfilePage() {
                     })
                   }
                 />
-                {c.label}
+                <span className="check-text">{c.label}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset className="profile-section" aria-describedby="alerts-help">
           <legend>Email alerts</legend>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={profile.alertsEnabled}
-              onChange={(e) => setProfile({ ...profile, alertsEnabled: e.target.checked })}
-            />
-            Email me new matching bids
-          </label>
-          <label htmlFor="alertMinScore">Minimum fit score for alerts</label>
-          <input
-            id="alertMinScore"
-            type="number"
-            min={0}
-            max={100}
-            value={profile.alertMinScore}
-            onChange={(e) => setProfile({ ...profile, alertMinScore: Number(e.target.value) })}
-          />
+          <p className="section-help" id="alerts-help">
+            One email after each feed update that finds new bids at or above your minimum score.
+          </p>
+          <div className="section-body alert-fields">
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={profile.alertsEnabled}
+                onChange={(e) => setProfile({ ...profile, alertsEnabled: e.target.checked })}
+              />
+              Email me new matching bids
+            </label>
+            <div>
+              <label htmlFor="alertMinScore">Minimum fit score for alerts</label>
+              <input
+                id="alertMinScore"
+                type="number"
+                min={0}
+                max={100}
+                value={profile.alertMinScore}
+                onChange={(e) => setProfile({ ...profile, alertMinScore: Number(e.target.value) })}
+              />
+            </div>
+          </div>
         </fieldset>
 
-        {status && (
-          <p
-            className={status.kind === 'ok' ? 'success' : 'error'}
-            role={status.kind === 'ok' ? 'status' : 'alert'}
-          >
-            {status.text}
-          </p>
-        )}
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Saving…' : 'Save profile'}
-        </button>
+        <div className="profile-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Saving…' : 'Save profile'}
+          </button>
+          {status && (
+            <p
+              className={status.kind === 'ok' ? 'success' : 'error'}
+              role={status.kind === 'ok' ? 'status' : 'alert'}
+            >
+              {status.text}
+            </p>
+          )}
+        </div>
       </form>
     </section>
   );

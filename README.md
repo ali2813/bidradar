@@ -147,3 +147,4 @@ Each phase has a write-up of what it teaches, where to look in the code, and exe
 - [0005 Drizzle instead of Prisma](docs/adr/0005-drizzle-orm.md)
 - [0006 Test data strategy](docs/adr/0006-test-data-strategy.md)
 - [0007 A backend-free demo build](docs/adr/0007-demo-mode.md)
+- [0008 Visual design: an estimator's marked-up plan set](docs/adr/0008-visual-design.md)

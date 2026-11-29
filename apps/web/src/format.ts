@@ -74,3 +74,12 @@ export function setAsideLabel(code: string | null): string {
   if (!code) return 'Full and open';
   return SET_ASIDE_LABELS[code] ?? code;
 }
+
+/** "Dec 9", in Eastern time like every SAM.gov deadline. */
+export function formatDueDay(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: DEADLINE_TIME_ZONE,
+  }).format(new Date(iso));
+}

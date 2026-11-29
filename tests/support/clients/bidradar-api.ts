@@ -24,7 +24,7 @@ export interface OpportunityDto {
     score: number;
     eligible: boolean;
     closed: boolean;
-    reasons: { label: string; points: number }[];
+    reasons: { factor: 'naics' | 'location' | 'setAside'; label: string; points: number }[];
   };
 }
 

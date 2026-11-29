@@ -1,4 +1,5 @@
 export interface ScoreReason {
+  factor: 'naics' | 'location' | 'setAside';
   label: string;
   points: number;
 }

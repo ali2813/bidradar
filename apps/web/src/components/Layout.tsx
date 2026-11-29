@@ -9,7 +9,6 @@ export function Layout() {
     <>
       <header className="topbar">
         <Link to="/" className="brand" aria-label="BidRadar home">
-          <span className="brand-mark" aria-hidden="true" />
           BidRadar
         </Link>
         {user && (
@@ -28,7 +27,7 @@ export function Layout() {
               </span>
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost btn-small"
                 onClick={async () => {
                   await logout();
                   navigate('/login');
@@ -46,9 +45,11 @@ export function Layout() {
       <main className="container">
         <Outlet />
       </main>
-      <footer className="footer muted">
-        Portfolio project · data in local/dev comes from a mock SAM.gov server with synthetic
-        notices
+      <footer className="footer">
+        BidRadar is a portfolio project.{' '}
+        <a href="https://github.com/ali2813/bidradar" target="_blank" rel="noreferrer">
+          Source code on GitHub
+        </a>
       </footer>
     </>
   );

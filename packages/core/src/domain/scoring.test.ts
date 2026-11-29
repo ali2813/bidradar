@@ -58,14 +58,18 @@ describe('scoreOpportunity', () => {
       score: 0,
       eligible: false,
       closed: false,
-      reasons: [{ label: 'Set-aside requires 8(a)', points: 0 }],
+      reasons: [{ factor: 'setAside', label: 'Set-aside requires 8(a)', points: 0 }],
     });
   });
 
   it('unknown set-aside codes are flagged, not crashed on', () => {
     const fit = scoreOpportunity(opp({ setAsideCode: 'ISBEE' }), profile, now);
     expect(fit.eligible).toBe(true);
-    expect(fit.reasons.at(-1)).toEqual({ label: 'Unrecognized set-aside ISBEE', points: 0 });
+    expect(fit.reasons.at(-1)).toEqual({
+      factor: 'setAside',
+      label: 'Unrecognized set-aside ISBEE',
+      points: 0,
+    });
   });
 
   it('marks bids closed exactly at the deadline', () => {

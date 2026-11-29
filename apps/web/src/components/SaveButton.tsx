@@ -5,10 +5,12 @@ export function SaveButton({
   id,
   saved,
   onChange,
+  small = false,
 }: {
   id: string;
   saved: boolean;
   onChange?: (saved: boolean) => void;
+  small?: boolean;
 }) {
   const [isSaved, setIsSaved] = useState(saved);
   const [busy, setBusy] = useState(false);
@@ -16,7 +18,7 @@ export function SaveButton({
   return (
     <button
       type="button"
-      className={`btn ${isSaved ? 'btn-secondary' : 'btn-outline'}`}
+      className={`btn ${isSaved ? 'btn-secondary' : 'btn-outline'}${small ? ' btn-small' : ''}`}
       aria-pressed={isSaved}
       disabled={busy}
       onClick={async () => {

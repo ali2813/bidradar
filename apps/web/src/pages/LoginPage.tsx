@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { ApiError } from '../api.ts';
 import { useAuth } from '../auth.tsx';
+import { ScoringKey } from '../components/ScoringKey.tsx';
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -31,32 +32,35 @@ export function LoginPage() {
   }
 
   return (
-    <section className="panel narrow">
-      <h1>Sign in</h1>
-      <p className="muted">Find federal construction bids that fit your company.</p>
-      <form onSubmit={onSubmit} noValidate>
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
-        </button>
-      </form>
-      <p>
-        New here? <Link to="/register">Create an account</Link>
-      </p>
-    </section>
+    <div className="auth">
+      <section className="panel narrow">
+        <h1>Sign in</h1>
+        <p className="muted">Find federal construction bids that fit your company.</p>
+        <form onSubmit={onSubmit} noValidate>
+          <label htmlFor="email">Email</label>
+          <input id="email" name="email" type="email" autoComplete="email" required />
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+        <p>
+          New here? <Link to="/register">Create an account</Link>
+        </p>
+      </section>
+      <ScoringKey />
+    </div>
   );
 }

@@ -13,7 +13,11 @@ export interface ScoringProfile {
   certifications: readonly string[];
 }
 
+/** Which part of the notice a reason is about, so the UI can mark that part (trade, place, set-aside). */
+export type ScoreFactor = 'naics' | 'location' | 'setAside';
+
 export interface ScoreReason {
+  factor: ScoreFactor;
   label: string;
   points: number;
 }
@@ -35,17 +39,32 @@ export const POINTS = {
   fullAndOpen: 10,
 } as const;
 
+/** The most a single factor can earn. Anything above 0 and below this is a partial match. */
+export const FACTOR_MAX_POINTS: Record<ScoreFactor, number> = {
+  naics: POINTS.naicsExact,
+  location: POINTS.stateMatch,
+  setAside: POINTS.setAsideMatch,
+};
+
 function naicsPoints(code: string | null, profileCodes: readonly string[]): ScoreReason {
-  if (!code) return { label: 'No NAICS code on notice', points: 0 };
+  if (!code) return { factor: 'naics', label: 'No NAICS code on notice', points: 0 };
   if (profileCodes.includes(code))
-    return { label: `NAICS ${code} exact match`, points: POINTS.naicsExact };
+    return { factor: 'naics', label: `NAICS ${code} exact match`, points: POINTS.naicsExact };
   if (profileCodes.some((c) => c.slice(0, 4) === code.slice(0, 4))) {
-    return { label: `NAICS ${code} same industry group`, points: POINTS.naicsIndustryGroup };
+    return {
+      factor: 'naics',
+      label: `NAICS ${code} same industry group`,
+      points: POINTS.naicsIndustryGroup,
+    };
   }
   if (profileCodes.some((c) => c.slice(0, 3) === code.slice(0, 3))) {
-    return { label: `NAICS ${code} same subsector`, points: POINTS.naicsSubsector };
+    return {
+      factor: 'naics',
+      label: `NAICS ${code} same subsector`,
+      points: POINTS.naicsSubsector,
+    };
   }
-  return { label: `NAICS ${code} not in your profile`, points: 0 };
+  return { factor: 'naics', label: `NAICS ${code} not in your profile`, points: 0 };
 }
 
 /**
@@ -68,6 +87,7 @@ export function scoreOpportunity(
       closed,
       reasons: [
         {
+          factor: 'setAside',
           label: `Set-aside requires ${CERTIFICATION_LABELS[eligibility.requires]}`,
           points: 0,
         },
@@ -78,9 +98,14 @@ export function scoreOpportunity(
   reasons.push(naicsPoints(opp.naicsCode, profile.naicsCodes));
 
   if (opp.placeState && profile.states.includes(opp.placeState)) {
-    reasons.push({ label: `Work location in ${opp.placeState}`, points: POINTS.stateMatch });
+    reasons.push({
+      factor: 'location',
+      label: `Work location in ${opp.placeState}`,
+      points: POINTS.stateMatch,
+    });
   } else {
     reasons.push({
+      factor: 'location',
       label: opp.placeState
         ? `Work location ${opp.placeState} outside your states`
         : 'No work location',
@@ -90,13 +115,22 @@ export function scoreOpportunity(
 
   if (eligibility.kind === 'eligible') {
     reasons.push({
+      factor: 'setAside',
       label: `You qualify for the ${CERTIFICATION_LABELS[eligibility.requires]} set-aside`,
       points: POINTS.setAsideMatch,
     });
   } else if (eligibility.kind === 'open') {
-    reasons.push({ label: 'Full and open competition', points: POINTS.fullAndOpen });
+    reasons.push({
+      factor: 'setAside',
+      label: 'Full and open competition',
+      points: POINTS.fullAndOpen,
+    });
   } else {
-    reasons.push({ label: `Unrecognized set-aside ${eligibility.code}`, points: 0 });
+    reasons.push({
+      factor: 'setAside',
+      label: `Unrecognized set-aside ${eligibility.code}`,
+      points: 0,
+    });
   }
 
   const score = Math.min(

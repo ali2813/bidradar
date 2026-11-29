@@ -30,9 +30,9 @@ test.describe('Opportunities API', () => {
       eligible: true,
       closed: false,
       reasons: [
-        { label: 'NAICS 238220 exact match', points: 50 },
-        { label: 'Work location in NY', points: 25 },
-        { label: 'You qualify for the Small business set-aside', points: 25 },
+        { factor: 'naics', label: 'NAICS 238220 exact match', points: 50 },
+        { factor: 'location', label: 'Work location in NY', points: 25 },
+        { factor: 'setAside', label: 'You qualify for the Small business set-aside', points: 25 },
       ],
     });
 
