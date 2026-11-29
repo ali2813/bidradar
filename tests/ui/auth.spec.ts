@@ -1,0 +1,62 @@
+import { PASSWORD, uniqueEmail } from '../support/data.ts';
+import { expect, test } from '../support/fixtures.ts';
+
+test.describe('Sign up and sign in', () => {
+  test('new contractor registers and lands on their profile', async ({ page, pages }) => {
+    const email = uniqueEmail('signup');
+    await pages.register.goto();
+    await pages.register.register(email, PASSWORD);
+
+    await expect(page).toHaveURL(/\/profile\?welcome=1$/);
+    await expect(pages.profile.welcome).toBeVisible();
+    await expect(pages.nav.currentUser).toHaveText(email);
+  });
+
+  test('mismatched passwords are caught before submitting', async ({ page, pages }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => r.url().includes('/api/auth/register') && requests.push(r.url()));
+
+    await pages.register.goto();
+    await pages.register.register(uniqueEmail('mismatch'), PASSWORD, `${PASSWORD}x`);
+
+    await expect(pages.register.error).toHaveText('Passwords do not match');
+    expect(requests, 'no request was sent').toHaveLength(0);
+  });
+
+  test('server-side validation errors are shown', async ({ pages }) => {
+    await pages.register.goto();
+    await pages.register.register(uniqueEmail('short'), 'short');
+    await expect(pages.register.error).toHaveText('Password must be at least 8 characters');
+  });
+
+  test('wrong password shows a generic error', async ({ pages, hooks }) => {
+    const user = await hooks.createUser({ email: uniqueEmail('wrongpw') });
+    await pages.login.goto();
+    await pages.login.signIn(user.email, 'not-the-password');
+    await expect(pages.login.error).toHaveText('Invalid email or password');
+  });
+
+  test('a signed-out visitor is sent to sign in, then back where they were going', async ({
+    page,
+    pages,
+    hooks,
+  }) => {
+    const user = await hooks.createUser({ email: uniqueEmail('deeplink') });
+    await page.goto('/saved');
+    await expect(page).toHaveURL(/\/login\?next=%2Fsaved$/);
+
+    await pages.login.signIn(user.email, user.password);
+    await expect(page).toHaveURL(/\/saved$/);
+    await expect(page.getByRole('heading', { name: 'Saved bids' })).toBeVisible();
+  });
+
+  test('signing out ends the session', async ({ page, pages, signedInUser }) => {
+    await page.goto('/opportunities');
+    await expect(pages.nav.currentUser).toHaveText(signedInUser.email);
+
+    await pages.nav.signOut.click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto('/profile');
+    await expect(page).toHaveURL(/\/login\?next=/);
+  });
+});
