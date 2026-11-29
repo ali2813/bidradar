@@ -1,0 +1,109 @@
+# Local stack: `docker compose up --build`, then open http://localhost:8080
+#
+#   web       http://localhost:8080   React app (nginx), proxies /api
+#   api       http://localhost:3000   Fastify API
+#   mock-sam  http://localhost:4010   stand-in for api.sam.gov (synthetic data)
+#   mailpit   http://localhost:8025   catches every email the app sends
+#   postgres  localhost:5432
+#
+# TEST_HOOKS=true exposes /api/test/* so the Playwright suite can reset data.
+# It is for local/CI only; the API refuses to start with it when NODE_ENV=production.
+
+x-backend: &backend
+  build:
+    context: .
+    target: backend
+  image: bidradar/backend:dev
+  environment: &backend-env
+    NODE_ENV: development
+    DATABASE_URL: postgres://bidradar:bidradar@postgres:5432/bidradar
+    SAM_API_BASE_URL: ${SAM_API_BASE_URL:-http://mock-sam:4010}
+    SAM_API_KEY: ${SAM_API_KEY:-DEMO-KEY}
+    SAM_TIMEOUT_MS: ${SAM_TIMEOUT_MS:-3000}
+    SAM_RETRY_BASE_MS: ${SAM_RETRY_BASE_MS:-100}
+    SAM_MAX_RETRIES: ${SAM_MAX_RETRIES:-2}
+    SMTP_HOST: mailpit
+    SMTP_PORT: 1025
+    APP_URL: http://localhost:8080
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bidradar
+      POSTGRES_PASSWORD: bidradar
+      POSTGRES_DB: bidradar
+    ports: ['5432:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bidradar -d bidradar']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ['8025:8025', '1025:1025']
+
+  mock-sam:
+    <<: *backend
+    command: ['node', 'apps/mock-sam/src/index.ts']
+    environment:
+      MOCK_SAM_PORT: 4010
+      MOCK_SAM_PUBLIC_URL: http://localhost:4010
+      MOCK_SAM_API_KEYS: DEMO-KEY
+    ports: ['4010:4010']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:4010/health']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    command: ['node', 'packages/core/src/db/migrate.ts']
+    restart: 'no'
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    command: ['node', 'apps/api/src/index.ts']
+    environment:
+      <<: *backend-env
+      API_PORT: 3000
+      TEST_HOOKS: 'true'
+    ports: ['3000:3000']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mock-sam: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/api/health']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    <<: *backend
+    command: ['node', 'apps/worker/src/index.ts']
+    environment:
+      <<: *backend-env
+      INGEST_INTERVAL_MINUTES: ${INGEST_INTERVAL_MINUTES:-15}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mock-sam: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    image: bidradar/web:dev
+    ports: ['8080:8080']
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:

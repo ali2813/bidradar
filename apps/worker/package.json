@@ -1,0 +1,15 @@
+{
+  "name": "@bidradar/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Scheduled job: pulls SAM.gov, upserts opportunities, emails alert digests.",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bidradar/core": "workspace:*"
+  }
+}

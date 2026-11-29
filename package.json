@@ -1,0 +1,31 @@
+{
+  "name": "bidradar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finds government construction bids and scores them for small contractors. Built as a production-style QA + DevOps portfolio project.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
+    "db:generate": "pnpm --filter @bidradar/core db:generate",
+    "db:migrate": "pnpm --filter @bidradar/core db:migrate",
+    "typecheck": "pnpm -r typecheck && tsc -p tests/tsconfig.json --noEmit",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui",
+    "test:report": "playwright show-report",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^22.20.7",
+    "prettier": "^3.10.1",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
