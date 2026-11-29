@@ -60,7 +60,7 @@ It uses `id-token: write`: the deploy action proves which workflow it is with a 
 
 ## 7. Contract test against the real SAM.gov
 
-The mock is ours, so it can drift from the real API. `sam-contract.yml` runs weekly, calls the real API once, and validates the response with the **same Zod schema** the ingest uses. Without a `SAM_API_KEY` secret it skips cleanly, so forks don't go red.
+The mock is ours, so it can drift from the real API. `sam-contract.yml` runs weekly, calls the real API, and validates the response with the **same Zod schema** the ingest uses. It also checks **behavior**: page 1 must return the next notices. A shape check alone missed that we had paging wrong (`offset` is a page index); the first snapshot of real data exposed it. Without a `SAM_API_KEY` secret it skips cleanly, so forks don't go red.
 
 > "Mocks make tests fast; a scheduled contract test makes sure the mock is still telling the truth."
 

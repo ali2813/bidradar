@@ -43,6 +43,19 @@ describe('mock SAM.gov server', () => {
     expect(dates).toEqual([...dates].sort().reverse());
   });
 
+  it('treats offset as a page index, like the real SAM.gov', async () => {
+    const app = buildServer({ now: () => now });
+    const ids = async (offset: number) =>
+      (await app.inject(`${search.replace('limit=100', 'limit=10')}&offset=${offset}`))
+        .json()
+        .opportunitiesData.map((o: { noticeId: string }) => o.noticeId);
+    const [p0, p1, p2] = [await ids(0), await ids(1), await ids(2)];
+    expect(p0).toHaveLength(10);
+    expect(p1).toHaveLength(10);
+    expect(p2).toHaveLength(2); // 22 fixtures → 10 + 10 + 2
+    expect(new Set([...p0, ...p1, ...p2]).size).toBe(22);
+  });
+
   it('enforces the daily quota with a 429', async () => {
     const app = buildServer({ now: () => now, dailyLimit: 2 });
     expect((await app.inject(search)).statusCode).toBe(200);

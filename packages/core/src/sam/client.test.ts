@@ -26,7 +26,7 @@ const params = {
   postedFrom: new Date('2026-11-01T00:00:00Z'),
   postedTo: new Date('2026-11-28T00:00:00Z'),
   limit: 10,
-  offset: 0,
+  page: 0,
 };
 
 describe('SAM client', () => {
@@ -46,6 +46,14 @@ describe('SAM client', () => {
       limit: '10',
       offset: '0',
     });
+  });
+
+  it('sends the page index as offset (SAM.gov paging is by page, not by record)', async () => {
+    const fetchImpl = vi.fn(async () => json(200, okBody));
+    await client(fetchImpl as unknown as typeof fetch).search({ ...params, limit: 100, page: 2 });
+    const url = new URL(String((fetchImpl.mock.calls[0] as unknown[])[0]));
+    expect(url.searchParams.get('offset')).toBe('2');
+    expect(url.searchParams.get('limit')).toBe('100');
   });
 
   it('retries 5xx and network errors, then succeeds', async () => {

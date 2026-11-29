@@ -31,7 +31,11 @@ export interface SamSearchParams {
   postedFrom: Date;
   postedTo: Date;
   limit: number;
-  offset: number;
+  /**
+   * Page index, starting at 0. SAM.gov's `offset` is a PAGE number, not a record number:
+   * offset=1 with limit=100 returns records 100-199. (We first got this wrong; see docs/testing.md.)
+   */
+  page: number;
 }
 
 /** SAM.gov wants dates as MM/dd/yyyy. */
@@ -59,7 +63,7 @@ export function createSamClient(opts: SamClientOptions) {
     url.searchParams.set('postedFrom', formatSamDate(params.postedFrom));
     url.searchParams.set('postedTo', formatSamDate(params.postedTo));
     url.searchParams.set('limit', String(params.limit));
-    url.searchParams.set('offset', String(params.offset));
+    url.searchParams.set('offset', String(params.page));
 
     let lastError: unknown;
     for (let attempt = 0; attempt <= opts.maxRetries; attempt++) {

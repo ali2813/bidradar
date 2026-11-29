@@ -4,10 +4,10 @@
 
 ```
             ▲ fewer, slower, broader
-  resilience │  7 tests — break the mock SAM.gov on purpose
+  resilience │  8 tests — break the mock SAM.gov on purpose
           ui │ 28 tests — real browser, user-visible behavior
          api │ 38 tests — HTTP contract, auth, validation, permissions, email
-        unit │ 59 tests — pure logic: scoring, parsing, retries, time zones
+        unit │ 61 tests — pure logic: scoring, parsing, retries, time zones
             ▼ more, faster, narrower
 ```
 
@@ -52,6 +52,19 @@ setup ──► api ─────┐
 3. **"Include closed" checkbox didn't stick.** Controls were bound straight to the URL, and the router applies URL updates in a transition, so the checkbox snapped back for a moment. Fixed with a local draft state.
 4. **Alert test got two emails.** Two parallel tests shared a trade, and state alone is only 25 points, so one user matched the other test's notice. Fixed by isolating trade + state + threshold.
 5. **"Not eligible" card missing.** The test assumed the 0-score bid was on page 1; other tests had added notices. Fixed by filtering.
+
+## A bug the mock hid, and real data found
+
+**SAM.gov's `offset` is a page index, not a record index.** The client, the ingest and the mock all treated it as a record index (`offset=100` = "skip 100 records"). Against the mock that worked perfectly, because the mock had the same misunderstanding, and the fixtures fit on one page anyway. The first daily snapshot against the real API logged `Wrote 40 construction bids (of 1000 notices, 2 request(s))`: the second request asked for page 1000, got nothing, and everything after the first page was silently skipped.
+
+The fix, and what keeps it fixed:
+
+- The client takes a `page` and sends it as `offset`; the mock now pages the same way.
+- A unit test checks the query string; a mock test checks that pages don't overlap.
+- A resilience test adds 150 notices so the ingest needs two pages, and asserts all 150 arrive and the mock saw `offset=0` then `offset=1`. With the old code it fails with `Expected: 150, Received: 100`.
+- The weekly contract check now verifies **behavior**, not just shape: page 1 must return the next notices, none repeated from page 0.
+
+Lesson: a mock encodes your assumptions about the real system. A schema check confirms the data's shape; only real data, or a contract test that exercises behavior, confirms those assumptions.
 
 ## Debugging
 

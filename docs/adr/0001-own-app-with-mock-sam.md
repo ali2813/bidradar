@@ -21,5 +21,5 @@ The mock adds what the real service can't give a test suite:
 ## Consequences
 
 - Tests are deterministic and can run offline and in CI.
-- We own the mock, so it can drift from the real API. The SAM client validates responses with Zod; pointing it at the real API (`SAM_API_BASE_URL=https://api.sam.gov`) is the drift check. Phase 2 adds a scheduled contract check against the real API.
+- We own the mock, so it can drift from the real API. The SAM client validates responses with Zod; pointing it at the real API (`SAM_API_BASE_URL=https://api.sam.gov`) is the drift check. Phase 2 adds a scheduled contract check against the real API. It checks behavior as well as shape, after the mock and the client shared a wrong assumption about paging (see docs/testing.md).
 - More code to maintain than using a demo site — which is the point.

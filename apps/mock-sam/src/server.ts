@@ -231,6 +231,7 @@ export function buildServer(opts: MockSamOptions = {}): FastifyInstance {
       });
     }
     const limit = Math.min(Math.max(Number(q.limit ?? 1) || 1, 1), 1000);
+    // Like the real API, `offset` is a PAGE index: offset=1&limit=100 → records 100-199.
     const offset = Math.max(Number(q.offset ?? 0) || 0, 0);
     const fromDay = from.toISOString().slice(0, 10);
     const toDay = to.toISOString().slice(0, 10);
@@ -246,7 +247,7 @@ export function buildServer(opts: MockSamOptions = {}): FastifyInstance {
       totalRecords: matched.length,
       limit,
       offset,
-      opportunitiesData: matched.slice(offset, offset + limit),
+      opportunitiesData: matched.slice(offset * limit, offset * limit + limit),
       links: [
         { rel: 'self', href: `${publicUrl}${req.url.replace(/api_key=[^&]*/, 'api_key=***')}` },
       ],

@@ -54,6 +54,9 @@ export class MockSam {
   addNotice(input: NoticeInput) {
     return this.call<SamNotice>('post', '/__admin/opportunities', input);
   }
+  addNotices(inputs: NoticeInput[]) {
+    return this.call<SamNotice[]>('post', '/__admin/opportunities', inputs);
+  }
   updateNotice(noticeId: string, input: NoticeInput) {
     return this.call<SamNotice>('patch', `/__admin/opportunities/${noticeId}`, input);
   }

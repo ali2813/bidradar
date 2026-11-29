@@ -51,7 +51,7 @@ try {
       postedFrom,
       postedTo: now,
       limit: pageSize,
-      offset: page * pageSize,
+      page,
     });
     requests++;
     fetched += res.opportunitiesData.length;

@@ -24,21 +24,32 @@ const sam = createSamClient({
 });
 
 const now = new Date();
+const range = { postedFrom: new Date(now.getTime() - 3 * 86_400_000), postedTo: now, limit: 5 };
 try {
-  const res = await sam.search({
-    postedFrom: new Date(now.getTime() - 3 * 86_400_000),
-    postedTo: now,
-    limit: 5,
-    offset: 0,
-  });
-  const sample = res.opportunitiesData[0];
+  // 1. Shape: the response still matches the schema the ingest relies on.
+  const first = await sam.search({ ...range, page: 0 });
+  const sample = first.opportunitiesData[0];
   console.log(
-    `✅ SAM.gov response matches our schema: ${res.totalRecords} notices in the last 3 days.`,
+    `✅ SAM.gov response matches our schema: ${first.totalRecords} notices in the last 3 days.`,
   );
   if (sample)
     console.log(
       `   e.g. ${sample.noticeId} · ${sample.title} · NAICS ${sample.naicsCode ?? 'n/a'}`,
     );
+
+  // 2. Behavior: paging. `offset` is a page index; page 1 must be the NEXT 5 notices.
+  // (A schema check alone missed that we once treated offset as a record index.)
+  if (first.totalRecords > range.limit) {
+    const second = await sam.search({ ...range, page: 1 });
+    const firstIds = new Set(first.opportunitiesData.map((o) => o.noticeId));
+    const overlap = second.opportunitiesData.filter((o) => firstIds.has(o.noticeId)).length;
+    if (second.opportunitiesData.length === 0 || overlap > 0) {
+      throw new SamContractError(
+        `paging changed: page 1 returned ${second.opportunitiesData.length} notices, ${overlap} repeated from page 0`,
+      );
+    }
+    console.log(`✅ Paging: page 1 returned the next ${second.opportunitiesData.length} notices.`);
+  }
 } catch (err) {
   if (err instanceof SamRateLimitError) {
     // A personal key without a SAM.gov role gets 10 requests/day; don't fail the build for that.

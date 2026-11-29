@@ -83,12 +83,11 @@ export async function runIngest(deps: IngestDeps): Promise<IngestResult> {
 
   try {
     for (let page = 0; page < config.INGEST_MAX_PAGES; page++) {
-      const offset = page * config.INGEST_PAGE_SIZE;
       const res = await sam.search({
         postedFrom,
         postedTo: now,
         limit: config.INGEST_PAGE_SIZE,
-        offset,
+        page,
       });
       result.fetched += res.opportunitiesData.length;
 
@@ -113,11 +112,9 @@ export async function runIngest(deps: IngestDeps): Promise<IngestResult> {
         }
       }
 
-      if (
-        res.opportunitiesData.length === 0 ||
-        offset + res.opportunitiesData.length >= res.totalRecords
-      )
-        break;
+      // Stop on a short page or once every record has been seen.
+      const seen = page * config.INGEST_PAGE_SIZE + res.opportunitiesData.length;
+      if (res.opportunitiesData.length < config.INGEST_PAGE_SIZE || seen >= res.totalRecords) break;
     }
   } catch (err) {
     if (err instanceof SamRateLimitError) {

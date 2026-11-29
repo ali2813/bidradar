@@ -29,6 +29,31 @@ test.describe('Ingest resilience', () => {
     expect(await contractor.api.allOpportunities()).toHaveLength(before);
   });
 
+  test('ingests every page, not just the first', async ({ hooks, mockSam, contractor }) => {
+    // The API ingests 100 notices per request. 150 extra notices force a second page.
+    // SAM.gov's `offset` is a page index; treating it as a record index once meant
+    // page 2 came back empty and everything after the first page was silently missed.
+    const tag = `Paging check ${Date.now()}`;
+    await mockSam.addNotices(
+      Array.from({ length: 150 }, (_, i) => ({
+        noticeId: uniqueNoticeId(),
+        title: `${tag} #${i + 1}`,
+        naicsCode: '237990',
+        state: 'AK',
+      })),
+    );
+    const startCount = (await mockSam.requests()).length;
+
+    const run = await hooks.ingest();
+    expect(run.status).toBe('success');
+    expect(run.created).toBe(150);
+    const pages = (await mockSam.requests()).slice(startCount).map((r) => r.query.offset);
+    expect(pages).toEqual(['0', '1']);
+
+    const res = await contractor.api.listOpportunities({ q: tag, pageSize: 1 });
+    expect((await res.json()).total).toBe(150);
+  });
+
   test('an amended notice updates the existing record', async ({ hooks, mockSam, contractor }) => {
     const before = await contractor.api.byNoticeId(KNOWN.hvacControls.noticeId);
     await mockSam.updateNotice(KNOWN.hvacControls.noticeId, {
