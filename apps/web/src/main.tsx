@@ -20,7 +20,7 @@ const Router = IS_DEMO ? HashRouter : BrowserRouter;
 
 if (IS_DEMO) {
   const { installFakeApi } = await import('./demo/fake-api.ts');
-  installFakeApi();
+  await installFakeApi();
 }
 
 function NotFound() {

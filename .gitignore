@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-demo/
+# generated in CI from the real SAM.gov API (see packages/core/scripts/snapshot-sam.ts)
+apps/web/public/demo-data.json
 .env
 .env.local
 *.log

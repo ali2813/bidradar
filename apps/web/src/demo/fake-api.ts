@@ -36,6 +36,15 @@ interface DemoOpportunity {
   placeState: string;
   postedDate: string;
   responseDeadline: string | null;
+  /** Real notices link to SAM.gov; synthetic ones have nowhere to go. */
+  uiLink?: string | null;
+}
+
+/** What the demo is showing, for the banner (read from window by the Layout). */
+export interface DemoInfo {
+  source: 'sam.gov' | 'synthetic';
+  generatedAt: string | null;
+  count: number;
 }
 
 interface DemoUser extends User {
@@ -52,26 +61,26 @@ export const DEMO_ACCOUNTS = {
 const now = () => new Date();
 const toIso = (samDate: string) => new Date(samDate).toISOString();
 
-const opportunities: DemoOpportunity[] = FIXTURES.filter((f) =>
-  isConstructionNaics(f.naicsCode),
-).map((f) => ({
-  id: f.noticeId,
-  noticeId: f.noticeId,
-  title: f.title,
-  solicitationNumber: f.solicitationNumber,
-  agencyPath: f.agencyPath,
-  noticeType: f.type,
-  naicsCode: f.naicsCode,
-  setAsideCode: f.setAside?.code ?? null,
-  setAsideDescription: f.setAside?.description ?? null,
-  placeCity: f.city,
-  placeState: f.state,
-  postedDate: toIso(
-    `${easternDay(new Date(now().getTime() - f.postedDaysAgo * 86_400_000))}T12:00:00Z`,
-  ),
-  responseDeadline:
-    f.deadlineInDays === null ? null : toIso(deadlineAt2pmEastern(now(), f.deadlineInDays)),
-}));
+let opportunities: DemoOpportunity[] = FIXTURES.filter((f) => isConstructionNaics(f.naicsCode)).map(
+  (f) => ({
+    id: f.noticeId,
+    noticeId: f.noticeId,
+    title: f.title,
+    solicitationNumber: f.solicitationNumber,
+    agencyPath: f.agencyPath,
+    noticeType: f.type,
+    naicsCode: f.naicsCode,
+    setAsideCode: f.setAside?.code ?? null,
+    setAsideDescription: f.setAside?.description ?? null,
+    placeCity: f.city,
+    placeState: f.state,
+    postedDate: toIso(
+      `${easternDay(new Date(now().getTime() - f.postedDaysAgo * 86_400_000))}T12:00:00Z`,
+    ),
+    responseDeadline:
+      f.deadlineInDays === null ? null : toIso(deadlineAt2pmEastern(now(), f.deadlineInDays)),
+  }),
+);
 
 function profile(p: Partial<Profile> = {}): Profile {
   return {
@@ -96,7 +105,7 @@ const users = new Map<string, DemoUser>([
       profile: profile({
         companyName: 'Lakeshore Mechanical LLC',
         naicsCodes: ['238220', '236220'],
-        states: ['NY'],
+        states: ['NY', 'PA', 'OH'],
         certifications: ['SDVOSB'],
       }),
       saved: new Set(),
@@ -119,7 +128,7 @@ const users = new Map<string, DemoUser>([
 let currentEmail: string | null = DEMO_ACCOUNTS.contractor.email;
 
 const minutesAgo = (m: number) => new Date(now().getTime() - m * 60_000).toISOString();
-const runs: IngestRun[] = [
+let runs: IngestRun[] = [
   {
     id: 'r3',
     startedAt: minutesAgo(12),
@@ -195,7 +204,7 @@ function serialize(o: DemoOpportunity, u: DemoUser) {
     placeState: o.placeState,
     postedDate: o.postedDate,
     responseDeadline: o.responseDeadline,
-    uiLink: null,
+    uiLink: o.uiLink ?? null,
     saved: u.saved.has(o.id),
     fit: scoreOpportunity(
       { ...o, responseDeadline: o.responseDeadline ? new Date(o.responseDeadline) : null },
@@ -373,8 +382,50 @@ function route(
 }
 
 /** Replaces window.fetch for /api/* calls; everything else passes through untouched. */
-export function installFakeApi() {
+interface Snapshot {
+  source: 'sam.gov';
+  generatedAt: string;
+  fetched: number;
+  items: DemoOpportunity[];
+}
+
+/**
+ * Uses real SAM.gov bids when CI shipped a snapshot (demo-data.json next to index.html,
+ * see packages/core/scripts/snapshot-sam.ts); otherwise keeps the synthetic fixtures.
+ */
+async function loadSnapshot(realFetch: typeof fetch): Promise<DemoInfo> {
+  try {
+    const res = await realFetch('./demo-data.json', { cache: 'no-store' });
+    if (res.ok) {
+      const snap = (await res.json()) as Snapshot;
+      if (snap.source === 'sam.gov' && Array.isArray(snap.items) && snap.items.length > 0) {
+        opportunities = snap.items;
+        runs = [
+          {
+            id: 'snapshot',
+            startedAt: snap.generatedAt,
+            finishedAt: snap.generatedAt,
+            status: 'success',
+            fetched: snap.fetched,
+            created: snap.items.length,
+            updated: 0,
+            alertsSent: 0,
+            error: null,
+          },
+        ];
+        return { source: 'sam.gov', generatedAt: snap.generatedAt, count: snap.items.length };
+      }
+    }
+  } catch {
+    // No snapshot (local build, artifact host, quota day): fall through to synthetic data.
+  }
+  return { source: 'synthetic', generatedAt: null, count: opportunities.length };
+}
+
+export async function installFakeApi(): Promise<DemoInfo> {
   const realFetch = window.fetch.bind(window);
+  const info = await loadSnapshot(realFetch);
+  (window as unknown as { __BIDRADAR_DEMO__: DemoInfo }).__BIDRADAR_DEMO__ = info;
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const url = new URL(raw, window.location.href);
@@ -401,4 +452,5 @@ export function installFakeApi() {
       throw err;
     }
   };
+  return info;
 }

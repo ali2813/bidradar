@@ -42,13 +42,7 @@ export function Layout() {
           )}
         </div>
       </header>
-      {import.meta.env.VITE_DEMO === 'true' && (
-        <div className="demo-banner" role="note">
-          <strong>Demo mode.</strong> Everything runs in your browser with synthetic bids; a reload
-          resets it. Try the admin view: sign out, then sign in as <code>admin@bidradar.dev</code> /{' '}
-          <code>demo1234</code>.
-        </div>
-      )}
+      {import.meta.env.VITE_DEMO === 'true' && <DemoBanner />}
       <main className="container">
         <Outlet />
       </main>
@@ -57,5 +51,39 @@ export function Layout() {
         notices
       </footer>
     </>
+  );
+}
+
+interface DemoInfo {
+  source: 'sam.gov' | 'synthetic';
+  generatedAt: string | null;
+  count: number;
+}
+
+/** Only rendered in `--mode demo` builds; the fake API leaves what it loaded on window. */
+function DemoBanner() {
+  const info = (window as unknown as { __BIDRADAR_DEMO__?: DemoInfo }).__BIDRADAR_DEMO__;
+  const admin = (
+    <>
+      Admin view: sign out, then <code>admin@bidradar.dev</code> / <code>demo1234</code>.
+    </>
+  );
+  if (info?.source === 'sam.gov' && info.generatedAt) {
+    const when = new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(info.generatedAt));
+    return (
+      <div className="demo-banner" role="note">
+        <strong>Live demo.</strong> {info.count} real construction bids from the SAM.gov public API,
+        snapshot of {when}. Your account and saves stay in this browser. {admin}
+      </div>
+    );
+  }
+  return (
+    <div className="demo-banner" role="note">
+      <strong>Demo mode.</strong> Everything runs in your browser with synthetic bids; a reload
+      resets it. {admin}
+    </div>
   );
 }
