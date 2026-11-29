@@ -54,7 +54,9 @@ services:
       MOCK_SAM_API_KEYS: DEMO-KEY
     ports: ['4010:4010']
     healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://localhost:4010/health']
+      # 127.0.0.1, not localhost: in Alpine, localhost resolves to ::1 first, and the
+      # services listen on IPv4 (0.0.0.0) only, so a localhost check never turns healthy.
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4010/health']
       interval: 2s
       timeout: 3s
       retries: 30
@@ -79,7 +81,7 @@ services:
       mock-sam: { condition: service_healthy }
       mailpit: { condition: service_started }
     healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/api/health']
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
       interval: 3s
       timeout: 3s
       retries: 30
