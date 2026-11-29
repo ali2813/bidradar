@@ -1,6 +1,6 @@
 name: CI
 
-# checks ──► images ──► e2e (api | ui | resilience, each on its own stack) ──► report ──► pages
+# checks + images ──► e2e (api | ui | resilience, each on its own stack) ──► report ──► pages-build ──► pages-deploy
 on:
   push:
     branches: [main]
@@ -166,19 +166,13 @@ jobs:
           path: playwright-report
           retention-days: 14
 
-  pages:
-    name: Publish demo + report to GitHub Pages
+  pages-build:
+    name: Package demo + report for Pages
     # Only from main. Needs Settings → Pages → Source: GitHub Actions (one-time).
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled() && needs.checks.result == 'success' }}
     needs: [checks, report]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -192,5 +186,20 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+  pages-deploy:
+    name: Deploy to GitHub Pages
+    # A separate job on purpose: deploy-pages looks the artifact up through the API, and an
+    # artifact uploaded seconds earlier in the same job isn't always listed yet.
+    needs: pages-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
