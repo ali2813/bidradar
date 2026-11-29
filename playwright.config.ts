@@ -2,6 +2,12 @@ import { defineConfig, devices } from '@playwright/test';
 import { API_URL, MOCK_SAM_URL, WEB_URL } from './tests/support/env.ts';
 
 const isCI = !!process.env.CI;
+/**
+ * In CI each project runs as its own job against its own Docker Compose stack, so nothing
+ * is shared between api, ui and resilience. Then resilience only needs `setup`, and the three
+ * jobs run side by side. Locally (one shared stack) it must wait for api + ui.
+ */
+const isolatedStack = process.env.PW_ISOLATED_STACK === 'true';
 
 /**
  * Project graph:
@@ -13,7 +19,7 @@ const isCI = !!process.env.CI;
  * - api:        HTTP-level tests, no browser
  * - ui:         browser tests (Chromium)
  * - resilience: breaks the mock SAM.gov on purpose (quota, 500s, bad JSON). It changes shared
- *               state, so it runs alone, after everything else.
+ *               state, so on a shared stack it runs alone, after everything else.
  */
 export default defineConfig({
   testDir: './tests',
@@ -22,9 +28,8 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   workers: isCI ? 2 : undefined,
-  reporter: isCI
-    ? [['github'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]]
-    : [['list'], ['html', { open: 'never' }]],
+  // CI: annotations on the PR + a blob per job; the workflow merges blobs into one HTML report.
+  reporter: isCI ? [['github'], ['blob'], ['list']] : [['list'], ['html', { open: 'never' }]],
   expect: { timeout: 7_000 },
   use: {
     baseURL: WEB_URL,
@@ -54,7 +59,7 @@ export default defineConfig({
     {
       name: 'resilience',
       testDir: './tests/resilience',
-      dependencies: ['api', 'ui'],
+      dependencies: isolatedStack ? ['setup'] : ['api', 'ui'],
       fullyParallel: false,
       use: { baseURL: API_URL },
     },

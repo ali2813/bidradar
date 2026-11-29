@@ -26,7 +26,7 @@ test.describe('Ingest resilience', () => {
     expect(run.status).toBe('success');
     expect(run.created).toBe(0);
     expect(run.updated).toBeGreaterThan(0);
-    expect((await contractor.api.allOpportunities()).length).toBe(before);
+    expect(await contractor.api.allOpportunities()).toHaveLength(before);
   });
 
   test('an amended notice updates the existing record', async ({ hooks, mockSam, contractor }) => {
@@ -103,7 +103,7 @@ test.describe('Ingest resilience', () => {
     const run = await hooks.ingest();
     expect(run.status).toBe('failed');
     expect(run.error).toMatch(/did not match the expected shape at totalRecords/);
-    expect((await contractor.api.allOpportunities()).length, 'no partial garbage saved').toBe(
+    expect(await contractor.api.allOpportunities(), 'no partial garbage saved').toHaveLength(
       before,
     );
   });

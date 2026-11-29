@@ -1,0 +1,56 @@
+/**
+ * Contract check against the REAL SAM.gov API.
+ *
+ * The mock SAM.gov keeps the test suite fast and deterministic, but we own it, so it can
+ * drift from the real thing. This script calls the real API once and validates the response
+ * with the same Zod schema the ingest uses. Run weekly in CI (.github/workflows/sam-contract.yml).
+ *
+ * Needs SAM_API_KEY. Without it, it skips (exit 0) so forks and fresh clones don't fail.
+ */
+import { createSamClient, SamContractError, SamRateLimitError } from '../src/index.ts';
+
+const apiKey = process.env.SAM_API_KEY;
+if (!apiKey) {
+  console.log('SAM_API_KEY not set: skipping the real SAM.gov contract check.');
+  process.exit(0);
+}
+
+const sam = createSamClient({
+  baseUrl: process.env.SAM_API_BASE_URL ?? 'https://api.sam.gov',
+  apiKey,
+  timeoutMs: 30_000,
+  maxRetries: 2,
+  retryBaseMs: 2_000,
+});
+
+const now = new Date();
+try {
+  const res = await sam.search({
+    postedFrom: new Date(now.getTime() - 3 * 86_400_000),
+    postedTo: now,
+    limit: 5,
+    offset: 0,
+  });
+  const sample = res.opportunitiesData[0];
+  console.log(
+    `✅ SAM.gov response matches our schema: ${res.totalRecords} notices in the last 3 days.`,
+  );
+  if (sample)
+    console.log(
+      `   e.g. ${sample.noticeId} · ${sample.title} · NAICS ${sample.naicsCode ?? 'n/a'}`,
+    );
+} catch (err) {
+  if (err instanceof SamRateLimitError) {
+    // A personal key without a SAM.gov role gets 10 requests/day; don't fail the build for that.
+    console.warn('⚠️  SAM.gov quota exhausted (HTTP 429); try again tomorrow.');
+    process.exit(0);
+  }
+  if (err instanceof SamContractError) {
+    console.error(`❌ SAM.gov contract changed: ${err.message}`);
+    console.error(
+      '   Update packages/core/src/sam/types.ts and the mock in apps/mock-sam to match.',
+    );
+    process.exit(1);
+  }
+  throw err;
+}
