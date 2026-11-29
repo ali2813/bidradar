@@ -1,5 +1,9 @@
 # BidRadar
 
+[![CI](https://github.com/ali2813/bidradar/actions/workflows/ci.yml/badge.svg)](https://github.com/ali2813/bidradar/actions/workflows/ci.yml)
+
+**[Live demo](https://ali2813.github.io/bidradar/)** · **[Latest test report](https://ali2813.github.io/bidradar/report/)**
+
 **Finds federal construction bids and scores how well each one fits a contractor's trades, location and certifications.**
 
 BidRadar is a full-stack app built like a production system so the testing and infrastructure around it can be real too: a TypeScript monorepo, Docker Compose, a background worker, a mock of the SAM.gov API with fault injection, and a Playwright suite covering the API, the UI and failure handling.
@@ -7,6 +11,7 @@ BidRadar is a full-stack app built like a production system so the testing and i
 ![Opportunities list](docs/images/opportunities.png)
 
 > Local and CI runs use a **mock SAM.gov** with synthetic notices — no real solicitations. Not affiliated with SAM.gov or GSA.
+> The live demo runs entirely in your browser (the API is faked client-side with the same data and scoring code); sign in as `admin@bidradar.dev` / `demo1234` to see the admin view.
 
 ## What it does
 
@@ -116,14 +121,14 @@ docs/
 
 ## Roadmap
 
-| Phase                    | Status | Scope                                                                                          |
-| ------------------------ | ------ | ---------------------------------------------------------------------------------------------- |
-| 0 · Foundation           | ✅     | Monorepo, app, mock SAM.gov, Docker Compose                                                    |
-| 1 · Playwright framework | ✅     | Projects, fixtures, page objects, saved auth, API + UI + resilience tests                      |
-| 2 · CI pipeline          | ⏳     | GitHub Actions: lint → unit → build images → compose up → sharded Playwright → report on Pages |
-| 3 · Infra as code        | ⏳     | Terraform (Floci locally, one AWS Free-plan deploy), OIDC, short-lived envs, GitLab CI copy    |
-| 4 · Advanced quality     | ⏳     | Visual, accessibility (axe), k6 performance, ZAP security, flaky-test quarantine               |
-| 5 · AI layer             | ⏳     | AI bid-PDF reader with evals, hidden-instruction (prompt injection) tests, MCP server          |
+| Phase                    | Status | Scope                                                                                                                   |
+| ------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 0 · Foundation           | ✅     | Monorepo, app, mock SAM.gov, Docker Compose                                                                             |
+| 1 · Playwright framework | ✅     | Projects, fixtures, page objects, saved auth, API + UI + resilience tests                                               |
+| 2 · CI pipeline          | ✅     | GitHub Actions: lint → unit → build images once → e2e per project on its own stack → merged report + live demo on Pages |
+| 3 · Infra as code        | ⏳     | Terraform (Floci locally, one AWS Free-plan deploy), OIDC, short-lived envs, GitLab CI copy                             |
+| 4 · Advanced quality     | ⏳     | Visual, accessibility (axe), k6 performance, ZAP security, flaky-test quarantine                                        |
+| 5 · AI layer             | ⏳     | AI bid-PDF reader with evals, hidden-instruction (prompt injection) tests, MCP server                                   |
 
 ## Learning notes
 
@@ -131,6 +136,7 @@ Each phase has a write-up of what it teaches, where to look in the code, and exe
 
 - [Phase 0 · Foundation](docs/learning/phase-0-foundation.md): monorepo, Docker multi-stage builds, Compose healthchecks, nginx, migrations, config, the mock SAM.gov
 - [Phase 1 · Playwright](docs/learning/phase-1-playwright.md): projects, fixtures, saved auth, page objects, API tests, clock and time zones, failure testing
+- [Phase 2 · CI](docs/learning/phase-2-ci.md): parallel jobs, build once / test many, one stack per job, merged reports, Pages, contract tests, Dependabot
 
 ## Decisions
 
@@ -140,3 +146,4 @@ Each phase has a write-up of what it teaches, where to look in the code, and exe
 - [0004 Score in application code](docs/adr/0004-scoring-in-app-code.md)
 - [0005 Drizzle instead of Prisma](docs/adr/0005-drizzle-orm.md)
 - [0006 Test data strategy](docs/adr/0006-test-data-strategy.md)
+- [0007 A backend-free demo build](docs/adr/0007-demo-mode.md)
