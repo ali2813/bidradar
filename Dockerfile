@@ -46,7 +46,7 @@ COPY apps/web ./apps/web
 RUN pnpm --filter @bidradar/web build
 
 # ---------- web: nginx serving the SPA ----------
-FROM nginx:1.27-alpine AS web
+FROM nginx:1.31-alpine AS web
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=web-build /repo/apps/web/dist /usr/share/nginx/html
 EXPOSE 8080
