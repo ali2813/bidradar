@@ -17,6 +17,6 @@ A portfolio needs a link people can click without running Docker. Hosting the fu
 
 ## Consequences
 
-- Free, always-on demo on GitHub Pages, published by CI from `main`.
+- Free, always-on demo on GitHub Pages. `pages.yml` bakes in a daily snapshot of **real** SAM.gov construction bids (`packages/core/scripts/snapshot-sam.ts`), fetched in CI so the API key never reaches the browser. Without a snapshot the demo uses the synthetic fixtures.
 - The fake API is a second implementation of the routes. It only covers what the UI calls, and the e2e suite runs against the real API, not the fake.
 - In normal builds, Vite replaces `import.meta.env.VITE_DEMO` with a constant and the demo code is removed. The production bundle never contains it.

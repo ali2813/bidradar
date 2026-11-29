@@ -11,7 +11,7 @@ BidRadar is a full-stack app built like a production system so the testing and i
 ![Opportunities list](docs/images/opportunities.png)
 
 > Local and CI runs use a **mock SAM.gov** with synthetic notices — no real solicitations. Not affiliated with SAM.gov or GSA.
-> The live demo runs entirely in your browser (the API is faked client-side with the same data and scoring code); sign in as `admin@bidradar.dev` / `demo1234` to see the admin view.
+> The live demo shows **real construction bids from the SAM.gov public API, refreshed daily**. A scheduled job fetches them with the API key kept in CI; the browser only gets a JSON snapshot, and the API is faked client-side with the same scoring code. Sign in as `admin@bidradar.dev` / `demo1234` to see the admin view.
 
 ## What it does
 

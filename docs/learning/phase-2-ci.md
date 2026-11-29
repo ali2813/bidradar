@@ -49,10 +49,12 @@ The workflow polls the real entry points (`/api/health` through nginx, mock SAM.
 
 ## 6. GitHub Pages: live demo + latest report
 
-From `main`, the `pages` job publishes:
+`pages.yml` runs after every green CI run on `main`, and once a day. It publishes:
 
-- `/`: the **demo build** of the web app (backend faked in the browser, see section 8)
-- `/report/`: the merged Playwright report
+- `/`: the **demo build** of the web app (backend faked in the browser, see section 8) with a fresh snapshot of **real SAM.gov bids**. `pnpm sam:snapshot` fetches them using the `SAM_API_KEY` secret, so the key never reaches the browser; the page only gets `demo-data.json`. On a quota day the demo falls back to synthetic bids instead of breaking.
+- `/report/`: the Playwright report from the latest green CI run, fetched across workflows with `download-artifact`'s `run-id`.
+
+Build and deploy are separate jobs. Our first deploy failed because `deploy-pages` looked up an artifact uploaded seconds earlier in the same job and didn't find it yet; splitting the jobs is GitHub's recommended layout.
 
 It uses `id-token: write`: the deploy action proves which workflow it is with a short-lived OIDC token instead of a stored secret. Phase 3 uses the same idea to deploy to AWS with no access keys stored in GitHub.
 

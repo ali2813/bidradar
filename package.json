@@ -16,6 +16,7 @@
     "lint": "eslint . --max-warnings=0",
     "build:demo": "pnpm --filter @bidradar/web build:demo",
     "sam:contract": "node packages/core/scripts/check-sam-contract.ts",
+    "sam:snapshot": "node packages/core/scripts/snapshot-sam.ts",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:api": "playwright test --project=api",
