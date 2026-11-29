@@ -1,6 +1,20 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../auth.tsx';
 
+const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
+
+/** Sign in and register: a centered card with no app chrome. */
+export function AuthLayout() {
+  return (
+    <>
+      {IS_DEMO && <DemoBanner />}
+      <main className="auth-main">
+        <Outlet />
+      </main>
+    </>
+  );
+}
+
 export function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -27,7 +41,7 @@ export function Layout() {
               </span>
               <button
                 type="button"
-                className="btn btn-ghost btn-small"
+                className="btn btn-ghost"
                 onClick={async () => {
                   await logout();
                   navigate('/login');
@@ -41,7 +55,7 @@ export function Layout() {
           )}
         </div>
       </header>
-      {import.meta.env.VITE_DEMO === 'true' && <DemoBanner />}
+      {IS_DEMO && <DemoBanner />}
       <main className="container">
         <Outlet />
       </main>

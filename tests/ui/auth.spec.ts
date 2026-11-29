@@ -19,21 +19,51 @@ test.describe('Sign up and sign in', () => {
     await pages.register.goto();
     await pages.register.register(uniqueEmail('mismatch'), PASSWORD, `${PASSWORD}x`);
 
-    await expect(pages.register.error).toHaveText('Passwords do not match');
+    await expect(pages.register.confirm).toHaveAttribute('aria-invalid', 'true');
+    await expect(pages.register.confirm).toHaveAccessibleDescription(
+      'Passwords don’t match. Enter the same password in both fields.',
+    );
     expect(requests, 'no request was sent').toHaveLength(0);
   });
 
-  test('server-side validation errors are shown', async ({ pages }) => {
+  test('fields are checked when you leave them, not while you type', async ({ pages }) => {
+    await pages.register.goto();
+    await pages.register.email.fill('not-an-email');
+    await expect(pages.register.email).not.toHaveAttribute('aria-invalid', 'true');
+
+    await pages.register.password.focus(); // leaving the email field checks it
+    await expect(pages.register.email).toHaveAttribute('aria-invalid', 'true');
+    await expect(pages.register.email).toHaveAccessibleDescription(
+      'Enter an email address like name@company.com.',
+    );
+
+    await pages.register.email.focus(); // going back to fix it clears the error
+    await expect(pages.register.email).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('server-side validation errors land on the field', async ({ pages }) => {
     await pages.register.goto();
     await pages.register.register(uniqueEmail('short'), 'short');
-    await expect(pages.register.error).toHaveText('Password must be at least 8 characters');
+    await expect(pages.register.password).toHaveAccessibleDescription(
+      /Password must be at least 8 characters/,
+    );
+  });
+
+  test('an email that already has an account points to sign in', async ({ pages, hooks }) => {
+    const user = await hooks.createUser({ email: uniqueEmail('taken') });
+    await pages.register.goto();
+    await pages.register.register(user.email, PASSWORD);
+    await expect(pages.register.error).toContainText('An account already uses this email');
+    await expect(pages.register.error.getByRole('link', { name: 'Sign in' })).toBeVisible();
   });
 
   test('wrong password shows a generic error', async ({ pages, hooks }) => {
     const user = await hooks.createUser({ email: uniqueEmail('wrongpw') });
     await pages.login.goto();
     await pages.login.signIn(user.email, 'not-the-password');
-    await expect(pages.login.error).toHaveText('Invalid email or password');
+    await expect(pages.login.error).toHaveText(
+      'That email and password don’t match an account. Check both and try again.',
+    );
   });
 
   test('a signed-out visitor is sent to sign in, then back where they were going', async ({

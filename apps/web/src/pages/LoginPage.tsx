@@ -2,13 +2,27 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { ApiError } from '../api.ts';
 import { useAuth } from '../auth.tsx';
-import { ScoringKey } from '../components/ScoringKey.tsx';
+import { EMAIL_PATTERN, TextField, useFieldErrors, type Rules } from '../components/fields.tsx';
+import { clearDraft, readDraft, writeDraft } from '../drafts.ts';
 
+type Field = 'email' | 'password';
+const RULES: Rules<Field> = {
+  email: (v) =>
+    !v.trim()
+      ? 'Enter your email address.'
+      : EMAIL_PATTERN.test(v.trim())
+        ? null
+        : 'Enter an email address like name@company.com.',
+  password: (v) => (v ? null : 'Enter your password.'),
+};
+
+/** Form (auth) pattern: a centered card, one task, one primary action, a way out. */
 export function LoginPage() {
   const { user, login } = useAuth();
   const [params] = useSearchParams();
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { errors, field, validateAll } = useFieldErrors(RULES);
   // Only follow same-site paths, so /login?next=https://evil.example can't bounce users off-site.
   const requested = params.get('next') ?? '';
   const next =
@@ -19,48 +33,64 @@ export function LoginPage() {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    if (busy) return;
+    setFormError(null);
+    const values = validateAll();
+    if (!values) return;
     setBusy(true);
-    setError(null);
     try {
-      await login(String(form.get('email')), String(form.get('password')));
+      await login(values.email.trim(), values.password);
+      clearDraft('login-email');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not sign in');
+      setFormError(
+        err instanceof ApiError && err.status === 401
+          ? 'That email and password don’t match an account. Check both and try again.'
+          : 'BidRadar didn’t respond, so you’re not signed in yet. Try again in a moment.',
+      );
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="auth">
-      <section className="panel narrow">
-        <h1>Sign in</h1>
-        <p className="muted">Find federal construction bids that fit your company.</p>
-        <form onSubmit={onSubmit} noValidate>
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" autoComplete="email" required />
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-          />
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
-        <p>
-          New here? <Link to="/register">Create an account</Link>
-        </p>
-      </section>
-      <ScoringKey />
-    </div>
+    <section className="auth-card">
+      <p className="auth-brand">BidRadar</p>
+      <h1>Sign in</h1>
+      <p className="muted">Find federal construction bids that fit your company.</p>
+      <form onSubmit={onSubmit} noValidate>
+        <TextField
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          required
+          defaultValue={readDraft<string>('login-email') ?? ''}
+          onChange={(e) => writeDraft('login-email', e.target.value)}
+          error={errors.email}
+          field={field('email')}
+        />
+        <TextField
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          required
+          error={errors.password}
+          field={field('password')}
+        />
+        {formError && (
+          <p className="form-error" role="alert">
+            {formError}
+          </p>
+        )}
+        <button type="submit" className="btn btn-primary btn-block" aria-busy={busy || undefined}>
+          {busy ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+      <p className="auth-alt">
+        New here? <Link to="/register">Create an account</Link>
+      </p>
+    </section>
   );
 }

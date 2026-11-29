@@ -22,9 +22,11 @@ test.describe('Browsing opportunities (shared contractor persona)', () => {
 
   test('filters update the URL and the results', async ({ page, pages }) => {
     await pages.opportunities.goto();
+    await pages.opportunities.openFilters();
     await pages.opportunities.state.selectOption({ label: 'Pennsylvania' });
 
     await expect(page).toHaveURL(/state=PA/);
+    await expect(pages.opportunities.chip('State: Pennsylvania')).toBeVisible();
     await expect(pages.opportunities.resultCount).toHaveText('2 opportunities');
     for (const card of await pages.opportunities.cards.all()) {
       await expect(card.getByRole('list', { name: 'Details' })).toContainText('PA');
@@ -33,7 +35,7 @@ test.describe('Browsing opportunities (shared contractor persona)', () => {
 
   test('a filtered view can be opened straight from a link', async ({ pages }) => {
     await pages.opportunities.goto('setAside=open&sort=deadline');
-    await expect(pages.opportunities.setAside).toHaveValue('open');
+    await expect(pages.opportunities.chip('Set-aside: Full and open')).toBeVisible();
     await expect(pages.opportunities.sort).toHaveValue('deadline');
     for (const card of await pages.opportunities.cards.all()) {
       await expect(card.getByRole('list', { name: 'Details' })).toContainText('Full and open');
@@ -51,6 +53,7 @@ test.describe('Browsing opportunities (shared contractor persona)', () => {
   test('closed bids appear only when asked', async ({ pages }) => {
     await pages.opportunities.goto();
     await expect(pages.opportunities.page.getByText(KNOWN.elevatorClosed.title)).toHaveCount(0);
+    await pages.opportunities.openFilters();
     await pages.opportunities.includeClosed.check();
     const closed = pages.opportunities.card(KNOWN.elevatorClosed.title);
     await expect(closed.countdown).toHaveText('Closed');
@@ -62,6 +65,42 @@ test.describe('Browsing opportunities (shared contractor persona)', () => {
     await expect(
       pages.opportunities.page.getByRole('heading', { name: 'No matching bids' }),
     ).toBeVisible();
+
+    // The empty state's way out resets the search.
+    await pages.opportunities.page.getByRole('button', { name: 'Clear all filters' }).click();
+    await expect(pages.opportunities.page).toHaveURL(/\/opportunities$/);
+    await expect(pages.opportunities.search).toHaveValue('');
+    await expect(pages.opportunities.cards.first()).toBeVisible();
+  });
+
+  test('a filter chip removes its filter', async ({ page, pages }) => {
+    await pages.opportunities.goto('state=PA&matchesOnly=true');
+    await expect(pages.opportunities.chips).toHaveText([
+      'State: Pennsylvania×',
+      'Only my matches×',
+      'Clear all',
+    ]);
+    await pages.opportunities.chip('State: Pennsylvania').click();
+    await expect(page).not.toHaveURL(/state=/);
+    await expect(page).toHaveURL(/matchesOnly=true/);
+  });
+
+  test('"/" jumps to search', async ({ page, pages }) => {
+    await pages.opportunities.goto();
+    await page.keyboard.press('/');
+    await expect(pages.opportunities.search).toBeFocused();
+  });
+
+  test('Escape closes the Filters panel and returns focus to its button', async ({
+    page,
+    pages,
+  }) => {
+    await pages.opportunities.goto();
+    await pages.opportunities.openFilters();
+    await expect(pages.opportunities.state).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(pages.opportunities.state).toBeHidden();
+    await expect(pages.opportunities.filtersButton).toBeFocused();
   });
 
   test('detail page explains the score', async ({ pages }) => {
@@ -103,9 +142,9 @@ test.describe('Saving bids (fresh user per test)', () => {
     await pages.opportunities.goto();
     await pages.opportunities.card(KNOWN.hvacControls.title).titleLink.click();
     await pages.detail.saveButton.click();
-    await expect(pages.detail.saveButton).toHaveText('Saved');
+    await expect(pages.detail.saveButton).toHaveAttribute('aria-pressed', 'true');
 
     await page.reload();
-    await expect(pages.detail.saveButton).toHaveText('Saved');
+    await expect(pages.detail.saveButton).toHaveAttribute('aria-pressed', 'true');
   });
 });

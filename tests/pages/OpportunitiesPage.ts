@@ -12,6 +12,8 @@ export class OpportunitiesPage {
   readonly includeClosed: Locator;
   readonly resultCount: Locator;
   readonly cards: Locator;
+  readonly filtersButton: Locator;
+  readonly chips: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -26,6 +28,20 @@ export class OpportunitiesPage {
     this.includeClosed = filters.getByLabel('Include closed');
     this.resultCount = page.locator('.result-count');
     this.cards = page.getByRole('article');
+    // State, trade, set-aside and the two checkboxes live in the Filters panel.
+    this.filtersButton = filters.getByRole('button', { name: /^Filters/ });
+    this.chips = page.getByRole('list', { name: 'Active filters' }).getByRole('button');
+  }
+
+  async openFilters() {
+    if ((await this.filtersButton.getAttribute('aria-expanded')) !== 'true') {
+      await this.filtersButton.click();
+    }
+  }
+
+  /** The chip for one active filter, e.g. "State: Pennsylvania". Its name is "Remove …". */
+  chip(label: string) {
+    return this.chips.filter({ hasText: label });
   }
 
   async goto(query = '') {
@@ -53,6 +69,6 @@ export class OpportunityCard {
     this.titleLink = root.getByRole('heading').getByRole('link');
     this.score = root.locator('.badge');
     this.countdown = root.getByTestId('countdown');
-    this.saveButton = root.getByRole('button', { name: /^(Save|Saved)$/ });
+    this.saveButton = root.getByRole('button', { name: 'Save', exact: true });
   }
 }

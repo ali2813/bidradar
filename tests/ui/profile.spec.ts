@@ -53,4 +53,36 @@ test.describe('Company profile drives scoring', () => {
     await expect(pages.profile.alertsEnabled).toBeChecked();
     await expect(pages.profile.alertMinScore).toHaveValue('70');
   });
+
+  test('unsaved changes ask before leaving, and come back as a draft', async ({
+    page,
+    pages,
+    signedInUser,
+  }) => {
+    expect(signedInUser).toBeTruthy();
+    await pages.profile.goto();
+    const original = await pages.profile.companyName.inputValue();
+    await pages.profile.companyName.fill('Draft Roofing Co');
+
+    const opportunities = pages.nav.link('Opportunities');
+    await opportunities.click();
+    const dialog = page.getByRole('dialog', { name: 'Leave with unsaved changes?' });
+    await expect(dialog).toBeVisible();
+
+    // Escape keeps you on the page and puts focus back on the link you clicked.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/profile/);
+    await expect(opportunities).toBeFocused();
+
+    await opportunities.click();
+    await dialog.getByRole('button', { name: 'Leave page' }).click();
+    await expect(page).toHaveURL(/\/opportunities/);
+
+    // Back on the profile, the draft is restored and can be thrown away.
+    await pages.profile.goto();
+    await expect(pages.profile.companyName).toHaveValue('Draft Roofing Co');
+    await page.getByRole('button', { name: 'Discard changes' }).first().click();
+    await expect(pages.profile.companyName).toHaveValue(original);
+  });
 });

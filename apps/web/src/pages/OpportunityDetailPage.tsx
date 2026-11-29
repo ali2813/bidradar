@@ -5,50 +5,81 @@ import { Countdown } from '../components/Deadline.tsx';
 import { FitBadge } from '../components/FitBadge.tsx';
 import { markFor } from '../fit.ts';
 import { SaveButton } from '../components/SaveButton.tsx';
+import { ErrorNotice, errorDetail, PageSkeleton, useDelayed } from '../components/feedback.tsx';
 import { DEADLINE_TIME_ZONE, formatDate, formatInTimeZone, setAsideLabel } from '../format.ts';
 
 export function OpportunityDetailPage() {
   const { id = '' } = useParams();
   const [opp, setOpp] = useState<Opportunity | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const showSkeleton = useDelayed(!opp && !error);
 
   useEffect(() => {
-    api
-      .getOpportunity(id)
-      .then(setOpp)
-      .catch((e: unknown) =>
-        setError(
-          e instanceof ApiError && e.status === 404
-            ? 'Opportunity not found'
-            : 'Could not load opportunity',
-        ),
-      );
-  }, [id]);
+    setError(null);
+    api.getOpportunity(id).then(setOpp).catch(setError);
+  }, [id, attempt]);
 
-  if (error) {
+  if (error instanceof ApiError && error.status === 404) {
     return (
-      <section className="panel" role="alert">
-        <h1>{error}</h1>
-        <Link to="/opportunities">Back to opportunities</Link>
+      <section className="panel">
+        <h1>Bid not found</h1>
+        <p>It may have been withdrawn on SAM.gov, or the link is incomplete.</p>
+        <Link className="btn btn-primary" to="/opportunities">
+          Go to opportunities
+        </Link>
       </section>
     );
   }
-  if (!opp) return <p className="muted">Loading…</p>;
+  if (error) {
+    return (
+      <ErrorNotice
+        message="Couldn’t load this bid, so its score and deadline aren’t shown. Try again in a moment."
+        detail={errorDetail(error, `GET /api/opportunities/${id}`)}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
+  }
+  if (!opp) return showSkeleton ? <PageSkeleton label="Loading bid" /> : null;
 
   const fit = opp.fit;
   return (
     <article className="detail">
-      <Link to="/opportunities" className="back">
-        Back to opportunities
-      </Link>
+      <nav aria-label="Breadcrumb" className="breadcrumb">
+        <ol>
+          <li>
+            <Link to="/opportunities">Opportunities</Link>
+          </li>
+          <li aria-current="page">{opp.title}</li>
+        </ol>
+      </nav>
       <div className="detail-head">
-        <div>
-          <h1>{opp.title}</h1>
-          <p className="detail-agency">{opp.agency}</p>
-        </div>
         <div className="detail-score">
           <FitBadge fit={fit} />
           {fit.eligible && <span className="detail-score-label">Fit score</span>}
+        </div>
+        <div className="detail-titles">
+          <h1>{opp.title}</h1>
+          <p className="detail-agency">{opp.agency}</p>
+          <ul className="detail-meta" aria-label="Status">
+            <li>
+              <Countdown deadline={opp.responseDeadline} />
+            </li>
+            {opp.noticeType && <li>{opp.noticeType}</li>}
+            {opp.solicitationNumber && (
+              <li>
+                Solicitation <span className="num">{opp.solicitationNumber}</span>
+              </li>
+            )}
+          </ul>
+        </div>
+        <div className="detail-actions">
+          {opp.uiLink && (
+            <a className="btn" href={opp.uiLink} target="_blank" rel="noreferrer">
+              View on SAM.gov
+            </a>
+          )}
+          <SaveButton id={opp.id} saved={opp.saved} />
         </div>
       </div>
 
@@ -86,17 +117,8 @@ export function OpportunityDetailPage() {
               </p>
             </>
           ) : (
-            <p className="deadline-main">No deadline listed</p>
+            <p className="deadline-main">Not listed on the notice</p>
           )}
-          {opp.responseDeadline && <Countdown deadline={opp.responseDeadline} />}
-          <div className="actions">
-            <SaveButton id={opp.id} saved={opp.saved} />
-            {opp.uiLink && (
-              <a className="btn btn-outline" href={opp.uiLink} target="_blank" rel="noreferrer">
-                View on SAM.gov
-              </a>
-            )}
-          </div>
         </section>
 
         <section className="titleblock" aria-labelledby="facts-h">

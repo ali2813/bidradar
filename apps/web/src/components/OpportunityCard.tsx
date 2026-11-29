@@ -23,30 +23,32 @@ export function OpportunityCard({
       <div className="bid-score">
         <FitBadge fit={opp.fit} index={index} />
       </div>
-      <div className="bid-main">
-        <h2 className="bid-title" id={`opp-${opp.id}`}>
-          <Link to={`/opportunities/${opp.id}`}>{opp.title}</Link>
-        </h2>
-        <p className="bid-agency">{opp.agency}</p>
-        <ul className="facts-list" aria-label="Details">
-          <Fact fit={opp.fit} factor="naics" title={opp.naicsCode ?? undefined}>
-            {opp.naicsLabel}
-          </Fact>
-          <Fact fit={opp.fit} factor="location">
-            {place || 'Location TBD'}
-          </Fact>
-          <Fact fit={opp.fit} factor="setAside">
-            {setAsideLabel(opp.setAsideCode)}
-          </Fact>
-          {opp.noticeType && <li className="fact-type">{opp.noticeType}</li>}
-        </ul>
-      </div>
-      <div className="bid-due">
-        {opp.responseDeadline && (
-          <p className="bid-date">Due {formatDueDay(opp.responseDeadline)}</p>
-        )}
-        <Countdown deadline={opp.responseDeadline} />
-        <SaveButton id={opp.id} saved={opp.saved} onChange={onSavedChange} small />
+      <div className="bid-body">
+        <div className="bid-main">
+          <h2 className="bid-title" id={`opp-${opp.id}`}>
+            <Link to={`/opportunities/${opp.id}`}>{opp.title}</Link>
+          </h2>
+          <p className="bid-agency">{opp.agency}</p>
+          <ul className="facts-list" aria-label="Details">
+            <Fact fit={opp.fit} factor="naics" code={opp.naicsCode}>
+              {opp.naicsLabel}
+            </Fact>
+            <Fact fit={opp.fit} factor="location">
+              {place || 'Location not listed'}
+            </Fact>
+            <Fact fit={opp.fit} factor="setAside">
+              {setAsideLabel(opp.setAsideCode)}
+            </Fact>
+            {opp.noticeType && <li className="fact-type">{opp.noticeType}</li>}
+          </ul>
+        </div>
+        <div className="bid-due">
+          {opp.responseDeadline && (
+            <p className="bid-date">Due {formatDueDay(opp.responseDeadline)}</p>
+          )}
+          <Countdown deadline={opp.responseDeadline} />
+          <SaveButton id={opp.id} saved={opp.saved} onChange={onSavedChange} />
+        </div>
       </div>
     </article>
   );
@@ -55,18 +57,19 @@ export function OpportunityCard({
 function Fact({
   fit,
   factor,
-  title,
+  code,
   children,
 }: {
   fit: Opportunity['fit'];
   factor: ScoreReason['factor'];
-  title?: string;
+  code?: string | null;
   children: ReactNode;
 }) {
   const mark = markFor(fit, factor);
   const spoken = MARK_TEXT[mark];
   return (
-    <li title={title}>
+    <li>
+      {code && <span className="sr-only">NAICS {code}: </span>}
       <span className={MARK_CLASS[mark]}>{children}</span>
       {spoken && <span className="sr-only">, {spoken}</span>}
     </li>

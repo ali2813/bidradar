@@ -19,7 +19,7 @@ export class OpportunityDetailPage {
     this.deadlineLocal = page.getByTestId('deadline-local');
     this.countdown = page.getByTestId('countdown');
     this.reasons = page.getByRole('region', { name: 'Why this score' }).getByRole('listitem');
-    this.saveButton = page.getByRole('button', { name: /^(Save|Saved)$/ });
+    this.saveButton = page.getByRole('button', { name: 'Save', exact: true });
     this.samLink = page.getByRole('link', { name: 'View on SAM.gov' });
   }
 

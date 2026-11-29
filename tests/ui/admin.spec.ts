@@ -10,12 +10,13 @@ test.describe('Feed health (admin)', () => {
       await expect(pages.admin.heading).toBeVisible();
       await expect(pages.admin.rows.filter({ hasText: 'Success' }).first()).toBeVisible();
 
-      const before = await pages.admin.rows.count();
+      const newest = pages.admin.rows.nth(1); // row 0 is the header
+      const before = await newest.getAttribute('data-run-id');
       await pages.admin.runNow.click();
-      // Other tests may ingest at the same time, so "at least one more row", not exactly one.
-      await expect.poll(() => pages.admin.rows.count()).toBeGreaterThan(before);
+      // The list is paged (20 per page), so compare the newest run instead of counting rows.
+      await expect.poll(() => newest.getAttribute('data-run-id')).not.toBe(before);
       await expect(pages.admin.runNow).toHaveText('Run ingest now');
-      await expect(pages.admin.rows.nth(1)).toContainText('Success');
+      await expect(newest).toContainText('Success');
     });
 
     test('admins see the Feed health link', async ({ page, pages }) => {
