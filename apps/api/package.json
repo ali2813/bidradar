@@ -10,10 +10,10 @@
   },
   "dependencies": {
     "@bidradar/core": "workspace:*",
-    "@fastify/cookie": "^11.1.5",
+    "@fastify/cookie": "^11.1.6",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "zod": "^4.6.7"
   }
 }
